@@ -1,6 +1,6 @@
 /*=============================================*\
 
- vexa implementation of *pacman*
+ vexa implementation of *dot-eater*
 
  Copyright (c) 29.11.2026 @ayxan20145-prog
 
@@ -50,14 +50,14 @@ enum class Direction {
     RIGHT
 };
 
-class Pacman {
+class Player {
     private:
         Vec2 position;
         Direction direction = Direction::LEFT;
         float speed = 0.3;
-        std::string texture_path = "/examples/pacman_pacmanleft.png";
+        std::string texture_path = "/examples/assets/dot-eater/player-left.png";
     public:
-        Pacman(Vec2 pos)
+        Player(Vec2 pos)
         {
             position = pos;
         }
@@ -73,19 +73,19 @@ class Pacman {
                 case Direction::RIGHT: position2.x += speed; break;
             }
 
-            Rect pacman_rect = Rect{position2, {40, 40}};
+            Rect player_rect = Rect{position2, {40, 40}};
             for (int row = 0; row < sizeof(maze) / sizeof(maze[0]); row++) {
                 for (int col = 0; maze[row][col] != '\0'; col++) {
                     if (maze[row][col] == '#') {
                         Rect wall = Rect{col * TILE_SIZE, row * TILE_SIZE, TILE_SIZE, TILE_SIZE};
-                        if (pacman_rect.collides(wall)) {
+                        if (player_rect.collides(wall)) {
                             return;
                         }
                     }
                 }
             }
             for (int i = 0; i < points.size(); i++) {
-                if (!points[i].eaten && pacman_rect.collides(points[i].rect)) {
+                if (!points[i].eaten && player_rect.collides(points[i].rect)) {
                     score++;
                     points[i].eaten = true;
                 }
@@ -98,10 +98,10 @@ class Pacman {
         {
             direction = dir;
             switch (direction) {
-                case Direction::UP: this->set_texture_path("/examples/pacman_pacmanup.png"); break;
-                case Direction::DOWN: this->set_texture_path("/examples/pacman_pacmandown.png"); break;
-                case Direction::LEFT: this->set_texture_path("/examples/pacman_pacmanleft.png"); break;
-                case Direction::RIGHT: this->set_texture_path("/examples/pacman_pacmanright.png"); break;
+                case Direction::UP: this->set_texture_path("/examples/assets/dot-eater/player-up.png"); break;
+                case Direction::DOWN: this->set_texture_path("/examples/assets/dot-eater/player-down.png"); break;
+                case Direction::LEFT: this->set_texture_path("/examples/assets/dot-eater/player-left.png"); break;
+                case Direction::RIGHT: this->set_texture_path("/examples/assets/dot-eater/player-right.png"); break;
             }
         }
 
@@ -201,11 +201,11 @@ class Ghost {
             return false;
         }
 
-        bool collides_with_pacman(Pacman pacman)
+        bool collides_with_player(Player player)
         {
             Rect ghost_rect = Rect{position, {40, 40}};
-            Rect pacman_rect = Rect{pacman.get_position(), {40, 40}};
-            return ghost_rect.collides(pacman_rect);
+            Rect player_rect = Rect{player.get_position(), {40, 40}};
+            return ghost_rect.collides(player_rect);
         }
 
         Direction opposite_direction(Direction dir)
@@ -230,6 +230,11 @@ class Ghost {
             return pos;
         }
 
+        void set_texture_path(std::string path)
+        {
+            texture_path = path;
+        }
+
         Vec2 get_position(void)
         {
            return position;
@@ -239,17 +244,22 @@ class Ghost {
         {
             return texture_path;
         }
+
+        Direction get_direction(void)
+        {
+            return direction;
+        }
 };
 
 class RedGhost : public Ghost {
     public:
-        RedGhost(Vec2 pos) : Ghost(pos, 0.3, "/examples/pacman_redghost.png")
+        RedGhost(Vec2 pos) : Ghost(pos, 0.3, "/examples/assets/dot-eater/red-ghost-up.png")
         {}
 
-        void move2(Pacman pacman)
+        void move2(Player player)
         {
             if (mode == GhostMode::CHASE) {
-                move(pacman.get_position());
+                move(player.get_position());
             } else if (mode == GhostMode::SCATTER) {
                 move({50, 50});
                 if ((int)get_position().x == 50 && (int)get_position().y == 50) {
@@ -261,20 +271,26 @@ class RedGhost : public Ghost {
                     mode = GhostMode::SCATTER;
                 }
             }
+            switch (get_direction()) {
+                case Direction::UP: set_texture_path("/examples/assets/dot-eater/red-ghost-up.png"); break;
+                case Direction::DOWN: set_texture_path("/examples/assets/dot-eater/red-ghost-down.png"); break;
+                case Direction::LEFT: set_texture_path("/examples/assets/dot-eater/red-ghost-left.png"); break;
+                case Direction::RIGHT: set_texture_path("/examples/assets/dot-eater/red-ghost-right.png"); break;
+            }
         }
 };
 
 class PinkGhost : public Ghost {
     public:
-        PinkGhost(Vec2 pos) : Ghost(pos, 0.3, "/examples/pacman_pinkghost.png")
+        PinkGhost(Vec2 pos) : Ghost(pos, 0.3, "/examples/assets/dot-eater/pink-ghost-up.png")
         {}
 
-        void move2(Pacman pacman)
+        void move2(Player player)
         {
             if (mode == GhostMode::CHASE) {
-                Direction pacman_dir = pacman.get_direction();
-                Vec2 target = pacman.get_position();
-                switch (pacman_dir) {
+                Direction player_dir = player.get_direction();
+                Vec2 target = player.get_position();
+                switch (player_dir) {
                     case Direction::UP: target.y -= 4; break;
                     case Direction::DOWN: target.y += 4; break;
                     case Direction::LEFT: target.x -= 4; break;
@@ -291,6 +307,12 @@ class PinkGhost : public Ghost {
                 if ((int)get_position().x == 455 && (int)get_position().y == 205) {
                     mode = GhostMode::SCATTER;
                 }
+            }
+            switch (get_direction()) {
+                case Direction::UP: set_texture_path("/examples/assets/dot-eater/pink-ghost-up.png"); break;
+                case Direction::DOWN: set_texture_path("/examples/assets/dot-eater/pink-ghost-down.png"); break;
+                case Direction::LEFT: set_texture_path("/examples/assets/dot-eater/pink-ghost-left.png"); break;
+                case Direction::RIGHT: set_texture_path("/examples/assets/dot-eater/pink-ghost-right.png"); break;
             }
         }
 };
@@ -327,7 +349,7 @@ int main()
 
     auto& gfx = window.renderer();
 
-    Pacman pacman = Pacman({480, 405});
+    Player player = Player  ({480, 405});
     RedGhost red_ghost = RedGhost({400, 301});
     PinkGhost pink_ghost = PinkGhost({450, 301});
 
@@ -352,28 +374,28 @@ int main()
 
                 case Event::KEY_DOWN: {
                     if (event->kb().key == Key::ESC) { running = false; }
-                    if (event->kb().key == Key::UP) { pacman.set_direction(Direction::UP); }
-                    if (event->kb().key == Key::DOWN) { pacman.set_direction(Direction::DOWN); }
-                    if (event->kb().key == Key::LEFT) { pacman.set_direction(Direction::LEFT); }
-                    if (event->kb().key == Key::RIGHT) { pacman.set_direction(Direction::RIGHT); }
+                    if (event->kb().key == Key::UP) { player.set_direction(Direction::UP); }
+                    if (event->kb().key == Key::DOWN) { player.set_direction(Direction::DOWN); }
+                    if (event->kb().key == Key::LEFT) { player.set_direction(Direction::LEFT); }
+                    if (event->kb().key == Key::RIGHT) { player.set_direction(Direction::RIGHT); }
                 }
 
                 default: { break; }
             }
         }
-        std::string asset_path = projectRoot.string() + pacman.get_texture_path();
+        std::string asset_path = projectRoot.string() + player.get_texture_path();
         Texture texture = gfx.createTexture(Image::Load(asset_path.c_str()));
         std::string red_ghost_asset_path = projectRoot.string() + red_ghost.get_texture_path();
         Texture red_ghost_texture = gfx.createTexture(Image::Load(red_ghost_asset_path.c_str()));
         std::string pink_ghost_asset_path = projectRoot.string() + pink_ghost.get_texture_path();
         Texture pink_ghost_texture = gfx.createTexture(Image::Load(pink_ghost_asset_path.c_str()));
 
-        pacman.move();
-        red_ghost.move2(pacman);
-        pink_ghost.move2(pacman);
+        player.move();
+        red_ghost.move2(player);
+        pink_ghost.move2(player);
 
         gfx.start(Color::BLACK);
-        gfx.drawTexture(texture, Rect{}, Rect{pacman.get_position(), {40, 40}});
+        gfx.drawTexture(texture, Rect{}, Rect{player.get_position(), {40, 40}});
         gfx.drawTexture(red_ghost_texture, Rect{}, Rect{red_ghost.get_position(), {40, 40}});
         gfx.drawTexture(pink_ghost_texture, Rect{}, Rect{pink_ghost.get_position(), {40, 40}});
 
@@ -393,7 +415,7 @@ int main()
             }
         }
 
-        if (red_ghost.collides_with_pacman(pacman) || pink_ghost.collides_with_pacman(pacman)) {
+        if (red_ghost.collides_with_player(player) || pink_ghost.collides_with_player(player)) {
             break;
         }
 
