@@ -5,7 +5,7 @@ examples = {
     "block-stacker",  -- by @abdulrahman-103
     "snake", -- by @btwmarcel
     "mines", -- by @gosti37
-    "dot-eater", -- by @ayxan20145-prog
+    "ghost-chase", -- by @ayxan20145-prog
 }
 
 for _, name in ipairs(examples) do
