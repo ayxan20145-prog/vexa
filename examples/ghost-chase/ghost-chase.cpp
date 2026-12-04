@@ -50,17 +50,37 @@ enum class Direction {
     RIGHT
 };
 
+std::filesystem::path findProjectRoot()
+{
+    std::filesystem::path current = os::execPath().cstr();
+
+    while (!current.empty()) {
+        if (std::filesystem::exists(current / ".clangd")) {
+            return current;
+        }
+
+        const std::filesystem::path parent = current.parent_path();
+
+        if (parent == current) {
+            break;
+        }
+
+        current = parent;
+    }
+
+    return {};
+};
+
 class Player {
     private:
         Vec2 position;
         Direction direction = Direction::LEFT;
         float speed = 0.3;
-        Image image;
+        std::string texture_path = "/examples/ghost-chase/assets/player-left.png";
     public:
         Player(Vec2 pos)
         {
             position = pos;
-            image = Image::Load(findProjectRoot() + "/examples/ghost-chase/assets/player.png");
         }
 
         void move(void)
@@ -95,19 +115,19 @@ class Player {
             position = position2;
         }
 
-        void set_image(Image img)
+        void set_texture_path(std::string path)
         {
-            image = img;
+            texture_path = path;
         }
 
         void set_direction(Direction dir)
         {
             direction = dir;
             switch (direction) {
-                case Direction::UP: set_image(Image::Load(findProjectRoot() + "/examples/ghost-chase/assets/player.png").rotate(Angle::Deg(90))); break;
-                case Direction::DOWN: set_image(Image::Load(findProjectRoot() + "/examples/ghost-chase/assets/player.png").rotate(Angle::Deg(270))); break;
-                case Direction::LEFT: set_image(Image::Load(findProjectRoot() + "/examples/ghost-chase/assets/player.png")); break;
-                case Direction::RIGHT: set_image(Image::Load(findProjectRoot() + "/examples/ghost-chase/assets/player.png").rotate(Angle::Deg(180))); break;
+                case Direction::UP: set_texture_path("/examples/ghost-chase/assets/player-up.png"); break;
+                case Direction::DOWN: set_texture_path("/examples/ghost-chase/assets/player-down.png"); break;
+                case Direction::LEFT: set_texture_path("/examples/ghost-chase/assets/player-left.png"); break;
+                case Direction::RIGHT: set_texture_path("/examples/ghost-chase/assets/player-right.png"); break;
             }
         }
 
@@ -116,9 +136,9 @@ class Player {
             return position;
         }
 
-        Image get_image(void)
+        std::string get_texture_path(void)
         {
-            return image;
+            return texture_path;
         }
 
         Direction get_direction(void)
@@ -137,16 +157,16 @@ class Ghost {
     private:
         Vec2 position;
         float speed;
-        Image image;
+        std::string texture_path;
         Direction direction = Direction::UP;
     public:
         GhostMode mode = GhostMode::EXIT_BOX;
         
-        Ghost(Vec2 pos, float spd, Image img)
+        Ghost(Vec2 pos, float spd, std::string tex_path)
         {
             position = pos;
             speed = spd;
-            image = img;
+            texture_path = tex_path;
         }
 
         void move(Vec2 target)
@@ -231,9 +251,9 @@ class Ghost {
             return pos;
         }
 
-        void set_image(Image img)
+        void set_texture_path(std::string path)
         {
-            image = img;
+            texture_path = path;
         }
 
         Vec2 get_position(void)
@@ -241,9 +261,9 @@ class Ghost {
            return position;
         }
 
-        Image get_image(void)
+        std::string get_texture_path(void)
         {
-            return image;
+            return texture_path;
         }
 
         Direction get_direction(void)
@@ -254,7 +274,7 @@ class Ghost {
 
 class RedGhost : public Ghost {
     public:
-        RedGhost(Vec2 pos) : Ghost(pos, 0.3, Image::Load(findProjectRoot() + "/examples/assets/dot-eater/red-ghost.png"))
+        RedGhost(Vec2 pos) : Ghost(pos, 0.3, "/examples/ghost-chase/assets/red-ghost-left.png")
         {}
 
         void move2(Player player)
@@ -273,17 +293,17 @@ class RedGhost : public Ghost {
                 }
             }
             switch (get_direction()) {
-                case Direction::UP: ; break;
-                case Direction::DOWN: set_image(get_image()); break;
-                case Direction::LEFT: set_image(Image::Load("/examples/assets/dot-eater/red-ghost.png")); break;
-                case Direction::RIGHT: set_image(Image::Load("/examples/assets/dot-eater/red-ghost.png").mirror()); break;
+                case Direction::UP: set_texture_path("/examples/ghost-chase/assets/red-ghost-up.png"); break;
+                case Direction::DOWN: set_texture_path("/examples/ghost-chase/assets/red-ghost-down.png"); break;
+                case Direction::LEFT: set_texture_path("/examples/ghost-chase/assets/red-ghost-left.png"); break;
+                case Direction::RIGHT: set_texture_path("/examples/ghost-chase/assets/red-ghost-right.png"); break;
             }
         }
 };
 
 class PinkGhost : public Ghost {
     public:
-        PinkGhost(Vec2 pos) : Ghost(pos, 0.3, Image::Load(findProjectRoot() + "/examples/assets/dot-eater/pink-ghost.png"))
+        PinkGhost(Vec2 pos) : Ghost(pos, 0.3, "/examples/ghost-chase/assets/pink-ghost-left.png")
         {}
 
         void move2(Player player)
@@ -310,33 +330,12 @@ class PinkGhost : public Ghost {
                 }
             }
             switch (get_direction()) {
-                case Direction::UP: set_texture_path("/examples/assets/dot-eater/pink-ghost-up.png"); break;
-                case Direction::DOWN: set_texture_path("/examples/assets/dot-eater/pink-ghost-down.png"); break;
-                case Direction::LEFT: set_texture_path("/examples/assets/dot-eater/pink-ghost-left.png"); break;
-                case Direction::RIGHT: set_texture_path("/examples/assets/dot-eater/pink-ghost-right.png"); break;
+                case Direction::UP: set_texture_path("/examples/ghost-chase/assets/pink-ghost-up.png"); break;
+                case Direction::DOWN: set_texture_path("/examples/ghost-chase/assets/pink-ghost-down.png"); break;
+                case Direction::LEFT: set_texture_path("/examples/ghost-chase/assets/pink-ghost-left.png"); break;
+                case Direction::RIGHT: set_texture_path("/examples/ghost-chase/assets/pink-ghost-right.png"); break;
             }
         }
-};
-
-std::filesystem::path findProjectRoot()
-{
-    std::filesystem::path current = os::execPath().cstr();
-
-    while (!current.empty()) {
-        if (std::filesystem::exists(current / ".clangd")) {
-            return current;
-        }
-
-        const std::filesystem::path parent = current.parent_path();
-
-        if (parent == current) {
-            break;
-        }
-
-        current = parent;
-    }
-
-    return {};
 };
 
 int main()
@@ -384,9 +383,12 @@ int main()
                 default: { break; }
             }
         }
-        Texture texture = gfx.createTexture(player.get_image());
-        Texture red_ghost_texture = gfx.createTexture(red_ghost.get_image());
-        Texture pink_ghost_texture = gfx.createTexture(pink_ghost.get_image());
+        std::string asset_path = projectRoot.string() + player.get_texture_path();
+        Texture texture = gfx.createTexture(Image::Load(asset_path.c_str()));
+        std::string red_ghost_asset_path = projectRoot.string() + red_ghost.get_texture_path();
+        Texture red_ghost_texture = gfx.createTexture(Image::Load(red_ghost_asset_path.c_str()));
+        std::string pink_ghost_asset_path = projectRoot.string() + pink_ghost.get_texture_path();
+        Texture pink_ghost_texture = gfx.createTexture(Image::Load(pink_ghost_asset_path.c_str()));
 
         player.move();
         red_ghost.move2(player);
